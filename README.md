@@ -12,6 +12,5 @@
 
 - [typing-frontier-web](https://github.com/sumi-mtk/typing-frontier-web) — ローマ字タイピング練習と街づくりを組み合わせたブラウザゲーム（Vite + React + TypeScript）
 - [google-drive-monitoring](https://github.com/sumi-mtk/google-drive-monitoring) — Google Drive のファイル数を監視するスクリプト
-- [get-iam-tool](./get-iam-tool) — IAM ユーザー一覧を取得して CSV に整形する小ツール（このリポジトリ内）
 
 連絡は [GitHub のプロフィール](https://github.com/sumi-mtk) からどうぞ。
