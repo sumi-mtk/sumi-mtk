@@ -22,7 +22,7 @@ def write_fixture(root: Path) -> None:
         "# Demo\n\n<!-- skills:start -->\n<!-- skills:end -->\n",
         encoding="utf-8",
     )
-    (root / "templates" / "SKILL.md").write_text(
+    (root / "templates" / "SKILL.md.tmpl").write_text(
         "---\nname: __NAME__\ndescription: __DESCRIPTION__\nlicense: __LICENSE__\n---\n\n# __NAME__\n\n手順。\n",
         encoding="utf-8",
     )
@@ -134,6 +134,15 @@ class ValidationTest(unittest.TestCase):
             skill.write_text(skill.read_text(encoding="utf-8").replace("name: demo", "name: other"), encoding="utf-8")
             result = validate.validate_repo(root, today=date(2026, 12, 16))
             self.assertTrue(any("一致しない" in error for error in result["errors"]))
+
+    def test_stray_skill_file_is_reported(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            write_fixture(root)
+            stray = root / "templates" / "SKILL.md"
+            stray.write_text("---\nname: stray\ndescription: stray\nlicense: MIT\n---\nbody\n", encoding="utf-8")
+            result = validate.validate_repo(root, today=date(2026, 12, 16))
+            self.assertTrue(any("SKILL.md は skills/<name>/SKILL.md にだけ置く" in error for error in result["errors"]))
 
 
 class CatalogTest(unittest.TestCase):

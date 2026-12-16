@@ -149,6 +149,14 @@ def check_skills(root: Path, entries: list[dict], errors: list[str], warnings: l
     actual = {path.name for path in skills_root.iterdir() if path.is_dir() and not path.name.startswith(".")}
     for extra in sorted(actual - listed):
         errors.append(f"skills/{extra}: catalog.json に無いスキルディレクトリ")
+    allowed_skill_files = {skills_root / name / "SKILL.md" for name in listed}
+    for skill_file in sorted(root.rglob("SKILL.md")):
+        if any(part in {".git", "node_modules"} for part in skill_file.relative_to(root).parts):
+            continue
+        if skill_file not in allowed_skill_files:
+            errors.append(
+                f"{skill_file.relative_to(root)}: SKILL.md は skills/<name>/SKILL.md にだけ置く"
+            )
     count = 0
     for name in sorted(listed):
         skill_dir = skills_root / name
