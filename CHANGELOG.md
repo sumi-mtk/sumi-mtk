@@ -11,3 +11,7 @@
 - 3D contrib ワークフローのアクションを commit SHA 固定に更新し、権限を明示して差分があるときだけ commit するようにした。
 - 月次のレビュー期限チェック `Monthly skill review` を追加した。
 - `.editorconfig` と `.gitattributes` を追加した。
+- GitHub Actions のアクションを commit SHA で固定する検査と、レビュー期限が `last_reviewed` + 90日であることの検査を `validate.py` に追加した。
+- 収録スキルの補助スクリプトが動くことを確かめる `tests/test_public_skills.py` を追加した。
+- GitHub Actions の更新を月次で受け取る `.github/dependabot.yml` を追加した。
+- リポジトリの description を "GitHub profile and public Agent Skills home" に、topics を `github-profile`・`agent-skills`・`ai-agents`・`skills` に更新した。
