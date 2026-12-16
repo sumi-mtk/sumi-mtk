@@ -36,7 +36,7 @@ def create_skill(
     skill_dir = root / SKILLS_DIRNAME / name
     if skill_dir.exists():
         raise ValueError(f"{skill_dir} が既にある")
-    template_path = root / "templates" / "SKILL.md"
+    template_path = root / "templates" / "SKILL.md.tmpl"
     template = template_path.read_text(encoding="utf-8")
     body = (
         template.replace("__NAME__", name)
