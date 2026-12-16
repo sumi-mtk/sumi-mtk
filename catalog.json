@@ -1,0 +1,78 @@
+{
+  "schema_version": 1,
+  "review_interval_days": 90,
+  "skills": [
+    {
+      "name": "baseline-ui",
+      "path": "skills/baseline-ui",
+      "category": "ui",
+      "tags": [
+        "tailwind",
+        "accessibility",
+        "frontend",
+        "react",
+        "vue"
+      ],
+      "summary": "Tailwind CSS の UI で守る MUST/NEVER 集。React/Vue の pack 付き",
+      "status": "stable",
+      "last_reviewed": "2026-12-16",
+      "review_by": "2027-03-16",
+      "provenance": "adapted",
+      "source_url": "https://github.com/ibelick/skills",
+      "license": "MIT",
+      "notes": "上流の baseline-ui をベースに、React/Vue pack と DESIGN.md 優先の規則を追加した公開版"
+    },
+    {
+      "name": "cloud-diagram",
+      "path": "skills/cloud-diagram",
+      "category": "diagram",
+      "tags": [
+        "drawio",
+        "architecture",
+        "aws",
+        "azure",
+        "gcp"
+      ],
+      "summary": "draw.io でクラウド構成図と一般的な図を生成・検証する",
+      "status": "stable",
+      "last_reviewed": "2026-12-16",
+      "review_by": "2027-03-16",
+      "provenance": "original",
+      "license": "MIT"
+    },
+    {
+      "name": "ui-harness",
+      "path": "skills/ui-harness",
+      "category": "ui",
+      "tags": [
+        "ui",
+        "frontend",
+        "design-review",
+        "verification"
+      ],
+      "summary": "DESIGN.md を基準に、UI を実レンダリングで検証・批評する工程を強制する",
+      "status": "stable",
+      "last_reviewed": "2026-12-16",
+      "review_by": "2027-03-16",
+      "provenance": "original",
+      "license": "MIT",
+      "notes": "公開用に社内向けの参考資料とキャンバス雛形を除いた版"
+    },
+    {
+      "name": "yomiyasu",
+      "path": "skills/yomiyasu",
+      "category": "writing",
+      "tags": [
+        "japanese",
+        "proofreading",
+        "markdown"
+      ],
+      "summary": "AI が書いた日本語の比喩・主述・文末を、意味を変えずに整える推敲スキル",
+      "status": "stable",
+      "last_reviewed": "2026-12-16",
+      "review_by": "2027-03-16",
+      "provenance": "original",
+      "license": "MIT"
+    }
+  ]
+}
