@@ -290,17 +290,55 @@ def check_privacy(root: Path, errors: list[str]) -> None:
                     errors.append(f"{relative}:{line_number}: 公開できない文字列の疑い ({label})")
 
 
+def check_workflows(root: Path, errors: list[str]) -> int:
+    workflows_dir = root / ".github" / "workflows"
+    if not workflows_dir.is_dir():
+        return 0
+    count = 0
+    for workflow in sorted([*workflows_dir.glob("*.yml"), *workflows_dir.glob("*.yaml")]):
+        count += 1
+        text = workflow.read_text(encoding="utf-8")
+        for line_number, line in enumerate(text.splitlines(), 1):
+            match = re.match(r"""^\s*(?:-\s*)?uses:\s*["']?([^"'\s#]+)""", line)
+            if not match:
+                continue
+            value = match.group(1)
+            if value.startswith("./"):
+                continue
+            if "@" not in value:
+                errors.append(
+                    f"{workflow.relative_to(root)}:{line_number}: アクションを commit SHA で固定する ({value})"
+                )
+                continue
+            ref = value.rsplit("@", 1)[1]
+            if not re.fullmatch(r"[0-9a-f]{40}", ref):
+                errors.append(
+                    f"{workflow.relative_to(root)}:{line_number}: アクションを commit SHA で固定する ({value})"
+                )
+    return count
+
+
 def check_review(
-    entries: list[dict], today: date, strict_review: bool, errors: list[str], warnings: list[str]
+    entries: list[dict],
+    interval: int | None,
+    today: date,
+    strict_review: bool,
+    errors: list[str],
+    warnings: list[str],
 ) -> date | None:
     next_due = None
     for entry in entries:
         if not isinstance(entry, dict):
             continue
         name = entry.get("name", "?")
+        last_reviewed = parse_iso_date(entry.get("last_reviewed", ""))
         review_by = parse_iso_date(entry.get("review_by", ""))
         if review_by is None:
             continue
+        if last_reviewed is not None and interval and (review_by - last_reviewed).days != interval:
+            errors.append(
+                f"{name}: review_by は last_reviewed + {interval}日に設定する"
+            )
         if next_due is None or review_by < next_due:
             next_due = review_by
         if review_by < today:
@@ -320,16 +358,25 @@ def validate_repo(
     errors: list[str] = []
     warnings: list[str] = []
     entries = check_catalog(root, errors)
+    interval = None
+    try:
+        raw_interval = load_catalog(root).get("review_interval_days")
+        if isinstance(raw_interval, int) and raw_interval > 0:
+            interval = raw_interval
+    except CatalogError:
+        pass
     skill_count = check_skills(root, entries, errors, warnings)
     link_files = check_links(root, errors)
+    workflow_files = check_workflows(root, errors)
     check_generated(root, errors)
     check_privacy(root, errors)
-    next_due = check_review(entries, today, strict_review, errors, warnings)
+    next_due = check_review(entries, interval, today, strict_review, errors, warnings)
     return {
         "errors": errors,
         "warnings": warnings,
         "skill_count": skill_count,
         "link_files": link_files,
+        "workflow_files": workflow_files,
         "next_due": next_due,
     }
 
@@ -350,7 +397,10 @@ def main(argv: list[str] | None = None) -> int:
         return 2
 
     result = validate_repo(args.root, today=today, strict_review=args.strict_review)
-    print(f"skills: {result['skill_count']} 件, markdown: {result['link_files']} ファイル")
+    print(
+        f"skills: {result['skill_count']} 件, markdown: {result['link_files']} ファイル, "
+        f"workflows: {result['workflow_files']} ファイル"
+    )
     if result["next_due"]:
         print(f"next review due: {result['next_due'].isoformat()}")
     for warning in result["warnings"]:

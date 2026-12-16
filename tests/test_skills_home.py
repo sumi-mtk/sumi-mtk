@@ -1,3 +1,5 @@
+import contextlib
+import io
 import json
 import sys
 import tempfile
@@ -12,6 +14,11 @@ import build_catalog  # noqa: E402
 import new_skill  # noqa: E402
 import skilllib  # noqa: E402
 import validate  # noqa: E402
+
+
+def build(root: Path, *extra: str) -> int:
+    with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+        return build_catalog.main(["--root", str(root), *extra])
 
 
 def write_fixture(root: Path) -> None:
@@ -58,7 +65,7 @@ def write_fixture(root: Path) -> None:
     (root / "catalog.json").write_text(
         json.dumps(catalog, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
     )
-    build_catalog.main(["--root", str(root)])
+    build(root)
 
 
 class FrontmatterTest(unittest.TestCase):
@@ -144,19 +151,51 @@ class ValidationTest(unittest.TestCase):
             result = validate.validate_repo(root, today=date(2026, 12, 16))
             self.assertTrue(any("SKILL.md は skills/<name>/SKILL.md にだけ置く" in error for error in result["errors"]))
 
+    def test_unpinned_workflow_action_is_reported(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            write_fixture(root)
+            workflows = root / ".github" / "workflows"
+            workflows.mkdir(parents=True)
+            workflow = workflows / "ci.yml"
+            workflow.write_text(
+                "on: push\njobs:\n  test:\n    steps:\n      - uses: actions/checkout@v4\n",
+                encoding="utf-8",
+            )
+            result = validate.validate_repo(root, today=date(2026, 12, 16))
+            self.assertTrue(any("commit SHA" in error for error in result["errors"]))
+            workflow.write_text(
+                "on: push\njobs:\n  test:\n    steps:\n"
+                "      - uses: actions/checkout@" + "a" * 40 + "\n",
+                encoding="utf-8",
+            )
+            result = validate.validate_repo(root, today=date(2026, 12, 16))
+            self.assertEqual(result["errors"], [])
+
+    def test_review_window_must_match_interval(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            write_fixture(root)
+            catalog = skilllib.load_catalog(root)
+            catalog["skills"][0]["review_by"] = "2027-03-15"
+            skilllib.dump_catalog(root, catalog)
+            build(root)
+            result = validate.validate_repo(root, today=date(2026, 12, 16))
+            self.assertTrue(any("last_reviewed + 90日" in error for error in result["errors"]))
+
 
 class CatalogTest(unittest.TestCase):
     def test_generated_docs_detect_drift_and_update(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             write_fixture(root)
-            self.assertEqual(build_catalog.main(["--root", str(root), "--check"]), 0)
+            self.assertEqual(build(root, "--check"), 0)
             catalog = skilllib.load_catalog(root)
             catalog["skills"][0]["summary"] = "更新後の概要"
             skilllib.dump_catalog(root, catalog)
-            self.assertEqual(build_catalog.main(["--root", str(root), "--check"]), 1)
-            self.assertEqual(build_catalog.main(["--root", str(root)]), 0)
-            self.assertEqual(build_catalog.main(["--root", str(root), "--check"]), 0)
+            self.assertEqual(build(root, "--check"), 1)
+            self.assertEqual(build(root), 0)
+            self.assertEqual(build(root, "--check"), 0)
             self.assertIn("更新後の概要", (root / "skills" / "README.md").read_text(encoding="utf-8"))
 
     def test_new_skill_scaffold(self):
@@ -172,7 +211,7 @@ class CatalogTest(unittest.TestCase):
                 today=date(2026, 12, 16),
             )
             self.assertTrue((skill_dir / "SKILL.md").is_file())
-            build_catalog.main(["--root", str(root)])
+            build(root)
             result = validate.validate_repo(root, today=date(2026, 12, 16), strict_review=True)
             self.assertEqual(result["errors"], [])
             self.assertEqual(result["skill_count"], 2)

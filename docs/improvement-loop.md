@@ -46,7 +46,8 @@ python3 -m unittest discover -s tests -v
 - README やドキュメントのローカルリンクが切れていないか
 - 生成物が最新か
 - 公開禁止の文字列や認証情報らしい値が混ざっていないか
-- `review_by` を過ぎたスキルがないか（`--strict-review` でエラー、通常は警告）
+- GitHub Actions のアクションが commit SHA で固定されているか
+- `review_by` が `last_reviewed` + 90日で、期限を過ぎたスキルがないか（`--strict-review` でエラー、通常は警告）
 
 ## 4. PR を出して merge する
 
@@ -63,6 +64,7 @@ python3 -m unittest discover -s tests -v
 - `last_reviewed` を更新し、`review_by` を90日後に延ばす。
 - 使われないスキルは `status` を `deprecated` にするか、ディレクトリごと削除して `catalog.json` から外す。
 - 変更内容を `CHANGELOG.md` に1行で残す。
+- GitHub Actions の更新 PR は Dependabot が作り、CI が通ったら merge する。
 
 ## 判断に迷ったときの原則
 
